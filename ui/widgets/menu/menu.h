@@ -10,7 +10,10 @@
 #include "ui/rp_widget.h"
 #include "ui/widgets/menu/menu_common.h"
 
+#include <functional>
 #include <QtWidgets/QMenu>
+
+#include <QBrush>
 
 namespace Ui {
 struct ScrollToRequest;
@@ -29,6 +32,9 @@ namespace Ui::Menu {
 
 class ItemBase;
 class RippleAnimation;
+
+void SetBackgroundTransform(std::function<QBrush(QBrush)> transform);
+[[nodiscard]] QBrush TransformBackground(QBrush brush);
 
 class Menu : public RpWidget {
 public:

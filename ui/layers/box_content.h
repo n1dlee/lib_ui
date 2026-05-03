@@ -18,6 +18,10 @@
 #include "ui/text/text_variant.h"
 #include "ui/rp_widget.h"
 
+#include <functional>
+
+#include <QBrush>
+
 enum class RectPart;
 using RectParts = base::flags<RectPart>;
 
@@ -61,6 +65,12 @@ class FlatLabel;
 class FadeShadow;
 class BoxContent;
 struct ScrollToRequest;
+
+void SetBoxContentBackgroundTransform(
+	std::function<QBrush(QBrush)> transform,
+	std::function<bool()> transparentActive);
+[[nodiscard]] bool BoxContentOpaquePaintEnabled();
+[[nodiscard]] QBrush TransformBoxContentBackground(QBrush brush);
 
 class BoxContentDelegate {
 public:
@@ -113,7 +123,7 @@ public:
 class BoxContent : public RpWidget {
 public:
 	BoxContent() {
-		setAttribute(Qt::WA_OpaquePaintEvent);
+		setAttribute(Qt::WA_OpaquePaintEvent, BoxContentOpaquePaintEnabled());
 	}
 
 	QAccessible::Role accessibilityRole() override {
@@ -213,7 +223,9 @@ public:
 	void setNoContentMargin(bool noContentMargin) {
 		if (_noContentMargin != noContentMargin) {
 			_noContentMargin = noContentMargin;
-			setAttribute(Qt::WA_OpaquePaintEvent, !_noContentMargin);
+			setAttribute(
+				Qt::WA_OpaquePaintEvent,
+				!_noContentMargin && BoxContentOpaquePaintEnabled());
 		}
 		getDelegate()->setNoContentMargin(noContentMargin);
 	}

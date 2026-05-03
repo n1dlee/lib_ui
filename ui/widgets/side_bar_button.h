@@ -9,6 +9,8 @@
 #include "ui/widgets/buttons.h"
 #include "ui/text/text.h"
 
+#include <functional>
+
 namespace style {
 struct SideBarButton;
 } // namespace style
@@ -18,6 +20,10 @@ namespace Ui {
 class RippleAnimation;
 
 [[nodiscard]] QImage SideBarLockIcon(const style::color &fg);
+
+void SetSideBarButtonBackgroundTransform(
+	std::function<QBrush(QBrush, bool)> transform,
+	std::function<bool()> transparentActive);
 
 class SideBarButton final : public Ui::RippleButton {
 public:

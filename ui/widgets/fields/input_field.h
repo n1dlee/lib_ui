@@ -16,6 +16,9 @@
 
 #include <rpl/variable.h>
 
+#include <functional>
+
+#include <QBrush>
 #include <QtGui/QTextCursor>
 
 #include <any>
@@ -43,6 +46,9 @@ const auto kMonospaceSequence = QKeySequence("ctrl+shift+m");
 const auto kEditLinkSequence = QKeySequence("ctrl+k");
 const auto kSpoilerSequence = QKeySequence("ctrl+shift+p");
 const auto kEditDateSequence = QKeySequence("ctrl+shift+d");
+
+void SetInputFieldBackgroundTransform(
+	std::function<QBrush(QBrush)> transform);
 
 class PopupMenu;
 class InputField;

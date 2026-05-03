@@ -39,6 +39,8 @@
 #include <QtWidgets/QTextEdit>
 #include <QShortcut>
 
+#include <utility>
+
 #include <crl/crl_async.h>
 
 namespace Ui {
@@ -74,6 +76,14 @@ const auto &kTagSpoiler = InputField::kTagSpoiler;
 const auto kTagCheckLinkMeta = u"^:/:/:^"_q;
 const auto kSoftLine = QChar::LineSeparator;
 const auto kHardLine = QChar::ParagraphSeparator;
+
+std::function<QBrush(QBrush)> InputFieldBackgroundTransform;
+
+[[nodiscard]] QBrush TransformInputFieldBackground(QBrush brush) {
+	return InputFieldBackgroundTransform
+		? InputFieldBackgroundTransform(std::move(brush))
+		: brush;
+}
 
 // We need unique tags otherwise same custom emoji would join in a single
 // QTextCharFormat with the same properties, including kCustomEmojiText.
@@ -1494,6 +1504,11 @@ bool MarkdownEnabledState::enabledForTag(QStringView tag) const {
 		&& (yes->tagsSubset.empty() || yes->tagsSubset.contains(tag));
 }
 
+void SetInputFieldBackgroundTransform(
+		std::function<QBrush(QBrush)> transform) {
+	InputFieldBackgroundTransform = std::move(transform);
+}
+
 InputField::InputField(
 	QWidget *parent,
 	const style::InputField &st,
@@ -2360,7 +2375,8 @@ void InputField::paintRoundSurrounding(
 	auto pen = anim::pen(_st.borderFg, _st.borderFgActive, focusedDegree);
 	pen.setWidthF(border);
 	p.setPen(pen);
-	p.setBrush(anim::brush(_st.textBg, _st.textBgActive, focusedDegree));
+	p.setBrush(TransformInputFieldBackground(
+		anim::brush(_st.textBg, _st.textBgActive, focusedDegree)));
 
 	PainterHighQualityEnabler hq(p);
 	const auto radius = _st.borderRadius - borderHalf;
@@ -2377,7 +2393,7 @@ void InputField::paintFlatSurrounding(
 		float64 errorDegree,
 		float64 focusedDegree) {
 	if (_st.textBg->c.alphaF() > 0.) {
-		p.fillRect(clip, _st.textBg);
+		p.fillRect(clip, TransformInputFieldBackground(_st.textBg->b));
 	}
 	if (_st.border) {
 		p.fillRect(0, height() - _st.border, width(), _st.border, _st.borderFg);

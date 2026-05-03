@@ -18,7 +18,30 @@ namespace {
 constexpr auto kMaxLabelLines = 3;
 constexpr auto kPremiumLockedOpacity = 0.6;
 
+std::function<QBrush(QBrush, bool)> SideBarButtonBackgroundTransform;
+std::function<bool()> SideBarButtonTransparentActive;
+
+[[nodiscard]] QBrush TransformSideBarButtonBackground(
+		QBrush brush,
+		bool active) {
+	return SideBarButtonBackgroundTransform
+		? SideBarButtonBackgroundTransform(std::move(brush), active)
+		: brush;
+}
+
+[[nodiscard]] bool SideBarButtonOpaquePaintEnabled() {
+	return !SideBarButtonTransparentActive
+		|| !SideBarButtonTransparentActive();
+}
+
 } // namespace
+
+void SetSideBarButtonBackgroundTransform(
+		std::function<QBrush(QBrush, bool)> transform,
+		std::function<bool()> transparentActive) {
+	SideBarButtonBackgroundTransform = std::move(transform);
+	SideBarButtonTransparentActive = std::move(transparentActive);
+}
 
 SideBarButton::SideBarButton(
 	not_null<QWidget*> parent,
@@ -37,7 +60,7 @@ SideBarButton::SideBarButton(
 		title,
 		kMarkupTextOptions,
 		_context);
-	setAttribute(Qt::WA_OpaquePaintEvent);
+	setAttribute(Qt::WA_OpaquePaintEvent, SideBarButtonOpaquePaintEnabled());
 
 	style::PaletteChanged(
 	) | rpl::on_next([this] {
@@ -120,7 +143,11 @@ void SideBarButton::paintEvent(QPaintEvent *e) {
 	const auto clip = e->rect();
 
 	const auto &bg = _active ? _st.textBgActive : _st.textBg;
-	p.fillRect(clip, bg);
+	setAttribute(Qt::WA_OpaquePaintEvent, SideBarButtonOpaquePaintEnabled());
+	const auto fillBackground = _active || SideBarButtonOpaquePaintEnabled();
+	if (fillBackground) {
+		p.fillRect(clip, TransformSideBarButtonBackground(bg->b, _active));
+	}
 
 	RippleButton::paintRipple(p, 0, 0);
 
@@ -188,7 +215,11 @@ void SideBarButton::paintEvent(QPaintEvent *e) {
 			(width() - lineWidths.front()) / 2.,
 			_st.textTop + (_st.style.font->height - size.height()) / 2.);
 		p.setOpacity(1.);
-		p.fillRect(QRect(QPoint(), size), bg);
+		if (fillBackground) {
+			p.fillRect(
+				QRect(QPoint(), size),
+				TransformSideBarButtonBackground(bg->b, _active));
+		}
 		p.setOpacity(kPremiumLockedOpacity);
 		p.translate(-_st.style.font->spacew / 2., 0);
 

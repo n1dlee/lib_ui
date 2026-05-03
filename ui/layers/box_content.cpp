@@ -22,6 +22,9 @@
 namespace Ui {
 namespace {
 
+std::function<QBrush(QBrush)> BoxContentBackgroundTransform;
+std::function<bool()> BoxContentTransparencyActive;
+
 class BoxShow final : public Show {
 public:
 	explicit BoxShow(not_null<Ui::BoxContent*> box);
@@ -109,6 +112,23 @@ BoxShow::operator bool() const {
 }
 
 } // namespace
+
+void SetBoxContentBackgroundTransform(
+		std::function<QBrush(QBrush)> transform,
+		std::function<bool()> transparentActive) {
+	BoxContentBackgroundTransform = std::move(transform);
+	BoxContentTransparencyActive = std::move(transparentActive);
+}
+
+bool BoxContentOpaquePaintEnabled() {
+	return !BoxContentTransparencyActive || !BoxContentTransparencyActive();
+}
+
+QBrush TransformBoxContentBackground(QBrush brush) {
+	return BoxContentBackgroundTransform
+		? BoxContentBackgroundTransform(std::move(brush))
+		: brush;
+}
 
 void BoxContent::setTitle(v::text::data title, Text::MarkedContext context) {
 	getDelegate()->setTitle(
@@ -448,12 +468,15 @@ object_ptr<RpWidget> BoxContent::doTakeInnerWidget() {
 }
 
 void BoxContent::paintEvent(QPaintEvent *e) {
+	setAttribute(
+		Qt::WA_OpaquePaintEvent,
+		!_noContentMargin && BoxContentOpaquePaintEnabled());
 	Painter p(this);
 
-	if (testAttribute(Qt::WA_OpaquePaintEvent)) {
+	if (testAttribute(Qt::WA_OpaquePaintEvent) || !_noContentMargin) {
 		const auto &color = getDelegate()->style().bg;
 		for (const auto &rect : e->region()) {
-			p.fillRect(rect, color);
+			p.fillRect(rect, TransformBoxContentBackground(QBrush(color->c)));
 		}
 	}
 }

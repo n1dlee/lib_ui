@@ -22,6 +22,21 @@
 namespace Ui {
 namespace {
 
+std::function<QBrush(QBrush)> SettingsButtonBackgroundTransform;
+std::function<QBrush(QBrush)> ButtonBackgroundTransform;
+
+[[nodiscard]] QBrush TransformSettingsButtonBackground(QBrush brush) {
+	return SettingsButtonBackgroundTransform
+		? SettingsButtonBackgroundTransform(std::move(brush))
+		: brush;
+}
+
+[[nodiscard]] QBrush TransformButtonBackground(QBrush brush) {
+	return ButtonBackgroundTransform
+		? ButtonBackgroundTransform(std::move(brush))
+		: brush;
+}
+
 class SimpleRippleButton : public RippleButton {
 public:
 	using RippleButton::RippleButton;
@@ -59,6 +74,16 @@ protected:
 };
 
 } // namespace
+
+void SetSettingsButtonBackgroundTransform(
+		std::function<QBrush(QBrush)> transform) {
+	SettingsButtonBackgroundTransform = std::move(transform);
+}
+
+void SetButtonBackgroundTransform(
+		std::function<QBrush(QBrush)> transform) {
+	ButtonBackgroundTransform = std::move(transform);
+}
 
 LinkButton::LinkButton(
 	QWidget *parent,
@@ -271,7 +296,10 @@ void FlatButton::paintEvent(QPaintEvent *e) {
 	QPainter p(this);
 
 	const auto inner = QRect(0, height() - _st.height, width(), _st.height);
-	p.fillRect(inner, isOver() ? _st.overBgColor : _st.bgColor);
+	const auto bg = isOver() ? _st.overBgColor : _st.bgColor;
+	p.fillRect(
+		inner,
+		TransformButtonBackground(bg->b));
 
 	paintRipple(p, 0, 0);
 
@@ -484,16 +512,19 @@ void RoundButton::paintEvent(QPaintEvent *e) {
 	}
 	const auto drawRect = [&](const RoundRect &rect) {
 		const auto fill = myrtlrect(rounded);
+		const auto brush = _brushOverride
+			? *_brushOverride
+			: TransformButtonBackground(rect.color()->b);
 		if (_fullRadius) {
 			const auto radius = rounded.height() / 2;
 			PainterHighQualityEnabler hq(p);
 			p.setPen(_penOverride ? *_penOverride : Qt::NoPen);
-			p.setBrush(_brushOverride ? *_brushOverride : rect.color()->b);
+			p.setBrush(brush);
 			p.drawRoundedRect(fill, radius, radius);
 		} else if (_cornerRadii) {
 			auto hq = PainterHighQualityEnabler(p);
 			p.setPen(_penOverride ? *_penOverride : Qt::NoPen);
-			p.setBrush(_brushOverride ? *_brushOverride : rect.color()->b);
+			p.setBrush(brush);
 			p.drawPath(
 				ComplexRoundedRectPath(
 					fill,
@@ -501,14 +532,12 @@ void RoundButton::paintEvent(QPaintEvent *e) {
 					(*_cornerRadii)[1],
 					(*_cornerRadii)[2],
 					(*_cornerRadii)[3]));
-		} else if (_brushOverride) {
+		} else {
 			PainterHighQualityEnabler hq(p);
 			p.setPen(_penOverride ? *_penOverride : Qt::NoPen);
-			p.setBrush(*_brushOverride);
+			p.setBrush(brush);
 			const auto radius = _st.radius ? _st.radius : st::buttonRadius;
 			p.drawRoundedRect(fill, radius, radius);
-		} else {
-			rect.paint(p, fill);
 		}
 	};
 	if (_penOverride && !_rippleOverride) {
@@ -990,7 +1019,11 @@ void SettingsButton::paintEvent(QPaintEvent *e) {
 }
 
 void SettingsButton::paintBg(Painter &p, const QRect &rect, bool over) const {
-	p.fillRect(rect, over ? _st.textBgOver : _st.textBg);
+	p.fillRect(
+		rect,
+		TransformSettingsButtonBackground(QBrush((over
+			? _st.textBgOver
+			: _st.textBg)->c)));
 }
 
 void SettingsButton::paintText(Painter &p, bool over, int outerw) const {

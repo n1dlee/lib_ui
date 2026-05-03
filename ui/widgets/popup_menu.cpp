@@ -11,6 +11,7 @@
 #include "ui/image/image_prepare.h"
 #include "ui/platform/ui_platform_utility.h"
 #include "ui/widgets/shadow.h"
+#include "ui/widgets/menu/menu.h"
 #include "ui/widgets/menu/menu_item_base.h"
 #include "ui/widgets/scroll_area.h"
 #include "ui/wrap/padding_wrap.h"
@@ -746,7 +747,9 @@ QImage PopupMenu::grabForPanelAnimation() {
 	{
 		QPainter p(&result);
 		_grabbingForPanelAnimation = true;
-		p.fillRect(_inner, _st.menu.itemBg);
+		p.fillRect(
+			_inner,
+			Menu::TransformBackground(QBrush(_st.menu.itemBg->c)));
 		for (const auto child : children()) {
 			if (const auto widget = qobject_cast<QWidget*>(child)) {
 				RenderWidget(p, widget, widget->pos());
@@ -1026,10 +1029,14 @@ void PopupMenu::setupMenuWidget() {
 			_st.scrollPadding.bottom()));
 		auto p = QPainter(paddingWrap);
 		if (!top.isEmpty()) {
-			p.fillRect(top, _st.menu.itemBg);
+			p.fillRect(
+				top,
+				Menu::TransformBackground(QBrush(_st.menu.itemBg->c)));
 		}
 		if (!bottom.isEmpty()) {
-			p.fillRect(bottom, _st.menu.itemBg);
+			p.fillRect(
+				bottom,
+				Menu::TransformBackground(QBrush(_st.menu.itemBg->c)));
 		}
 	}, paddingWrap->lifetime());
 
@@ -1222,7 +1229,9 @@ void PopupMenu::swapStashed(SwitchDirection direction) {
 			return;
 		}
 		auto p = QPainter(raw->overlay.data());
-		p.fillRect(raw->overlay->rect(), _st.menu.itemBg);
+		p.fillRect(
+			raw->overlay->rect(),
+			Menu::TransformBackground(QBrush(_st.menu.itemBg->c)));
 
 		const auto progress = raw->animation.value(1.);
 		const auto dir = (raw->direction == SwitchDirection::LeftToRight)

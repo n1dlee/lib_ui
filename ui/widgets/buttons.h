@@ -13,7 +13,10 @@
 #include "styles/style_widgets.h"
 
 #include <cstddef>
+#include <functional>
 #include <memory>
+
+#include <QBrush>
 
 class Painter;
 
@@ -26,6 +29,12 @@ namespace Ui {
 class RippleAnimation;
 class NumbersAnimation;
 class ToggleView;
+
+void SetSettingsButtonBackgroundTransform(
+	std::function<QBrush(QBrush)> transform);
+
+void SetButtonBackgroundTransform(
+	std::function<QBrush(QBrush)> transform);
 
 class LinkButton : public AbstractButton {
 public:

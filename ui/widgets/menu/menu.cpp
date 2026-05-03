@@ -16,6 +16,21 @@
 #include <QtWidgets/QApplication>
 
 namespace Ui::Menu {
+namespace {
+
+std::function<QBrush(QBrush)> BackgroundTransform;
+
+}
+
+void SetBackgroundTransform(std::function<QBrush(QBrush)> transform) {
+	BackgroundTransform = std::move(transform);
+}
+
+QBrush TransformBackground(QBrush brush) {
+	return BackgroundTransform
+		? BackgroundTransform(std::move(brush))
+		: brush;
+}
 
 Menu::Menu(QWidget *parent, const style::Menu &st)
 : RpWidget(parent)
@@ -49,7 +64,9 @@ void Menu::init() {
 
 	paintRequest(
 	) | rpl::on_next([=](const QRect &clip) {
-		QPainter(this).fillRect(clip, _st.itemBg);
+		QPainter(this).fillRect(
+			clip,
+			TransformBackground(QBrush(_st.itemBg->c)));
 	}, lifetime());
 
 	positionValue(
